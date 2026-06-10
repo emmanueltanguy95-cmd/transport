@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suivi Dossiers Transport</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#fff;--bg2:#f5f5f4;--bg3:#e8e6e1;
+  --text:#1a1a1a;--text2:#6b6b6b;--text3:#9ca3af;
+  --border:#e2e0db;--border2:#c8c6c1;
+  --blue-bg:#eff6ff;--blue-text:#1d4ed8;
+  --green-bg:#f0fdf4;--green-text:#15803d;
+  --orange-bg:#fff7ed;--orange-text:#c2410c;
+  --red-bg:#fef2f2;--red-text:#b91c1c;
+  --warn-bg:#fffbeb;--warn-text:#92400e;
+  --purple-bg:#f5f3ff;--purple-text:#7c3aed;
+  --radius:8px;--radius-lg:12px;
+  --font:'Segoe UI',system-ui,sans-serif;
+}
+body{font-family:var(--font);background:#f0ede8;color:var(--text);font-size:14px;min-height:100vh}
+.app{max-width:1440px;margin:0 auto;padding:1.5rem}
+.app-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;gap:12px;flex-wrap:wrap}
+.app-title{font-size:20px;font-weight:600;letter-spacing:-.3px}
+.app-title span{color:var(--text2);font-weight:400;font-size:14px;margin-left:8px}
+.header-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sync-status{font-size:12px;padding:5px 12px;border-radius:99px;border:1px solid var(--border);background:var(--bg);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.sync-status.ok{background:var(--green-bg);border-color:#86efac;color:var(--green-text)}
+.sync-status.saving{background:var(--warn-bg);border-color:#fcd34d;color:var(--warn-text)}
+.sync-status.error{background:var(--red-bg);border-color:#fca5a5;color:var(--red-text)}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+.btn-hdr{font-family:var(--font);font-size:12px;padding:6px 12px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);cursor:pointer;white-space:nowrap}
+.btn-hdr:hover{background:var(--bg2)}
+.tabs{display:flex;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:1.5rem}
+.tab{flex:1;padding:10px 16px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:none;color:var(--text2);transition:all .15s;font-family:var(--font)}
+.tab.active{background:var(--text);color:#fff}
+.tab:hover:not(.active){background:var(--bg2);color:var(--text)}
+.panel{display:none}.panel.active{display:block}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.5rem}
+.stat-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem}
+.stat-card.clickable{cursor:pointer;transition:border-color .15s}.stat-card.clickable:hover{border-color:var(--border2)}
+.stat-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.stat-value{font-size:28px;font-weight:700;line-height:1}
+.stat-sub{font-size:11px;color:var(--text3);margin-top:4px}
+.stat-card.warn{background:var(--warn-bg);border-color:#fed7aa}.stat-card.warn .stat-value{color:var(--warn-text)}
+.filter-bar{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap;align-items:center;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px}
+.filter-bar input,.filter-bar select{font-size:13px;padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text);font-family:var(--font);outline:none}
+.filter-bar input[type=search]{flex:1;min-width:160px}
+.filter-bar input:focus,.filter-bar select:focus{border-color:#94a3b8}
+.filter-bar label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2);cursor:pointer;white-space:nowrap}
+.filter-count{font-size:12px;color:var(--text3);white-space:nowrap;margin-left:auto}
+.filter-sep{width:1px;height:24px;background:var(--border);flex-shrink:0}
+.filter-group-label{font-size:11px;color:var(--text3);white-space:nowrap;font-weight:500}
+.table-container{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.table-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{padding:9px 10px;text-align:left;font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;background:var(--bg2);border-bottom:1px solid var(--border);white-space:nowrap}
+tbody td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:#fafaf9}
+tbody tr.row-alerte td{background:#fffbeb}
+tbody tr.row-alerte:hover td{background:#fef3c7}
+tbody tr.row-partielle td{background:var(--purple-bg)}
+tbody tr.row-partielle:hover td{background:#ede9fe}
+tbody tr.row-expedie td{background:var(--green-bg)}
+tbody tr.row-expedie:hover td{background:#dcfce7}
+tbody tr.row-livraison td{background:#f8faff;font-size:12px}
+tbody tr.row-livraison:hover td{background:#eff6ff}
+tbody tr.row-livraison td:first-child{padding-left:28px;color:var(--text3);font-style:italic}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;white-space:nowrap}
+.b-green{background:var(--green-bg);color:var(--green-text)}
+.b-blue{background:var(--blue-bg);color:var(--blue-text)}
+.b-orange{background:var(--orange-bg);color:var(--orange-text)}
+.b-red{background:var(--red-bg);color:var(--red-text)}
+.b-warn{background:var(--warn-bg);color:var(--warn-text)}
+.b-gray{background:var(--bg2);color:var(--text2)}
+.b-purple{background:var(--purple-bg);color:var(--purple-text)}
+.isel{font-family:var(--font);font-size:12px;padding:3px 6px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text);cursor:pointer;outline:none;max-width:148px}
+.iinput{font-family:var(--font);font-size:12px;padding:3px 6px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text);outline:none;width:112px}
+.iinput:focus,.isel:focus{border-color:#94a3b8}
+.edit-btn{background:none;border:1px solid var(--border);border-radius:var(--radius);padding:3px 8px;font-size:11px;color:var(--text2);cursor:pointer;font-family:var(--font);white-space:nowrap}
+.edit-btn:hover{background:var(--bg2)}
+.liv-btn{background:var(--purple-bg);border:1px solid #c4b5fd;border-radius:var(--radius);padding:3px 8px;font-size:11px;color:var(--purple-text);cursor:pointer;font-family:var(--font);white-space:nowrap}
+.liv-btn:hover{background:#ede9fe}
+.slx-cell{font-size:11px;color:var(--text2);font-family:monospace}
+.dossier-cell{max-width:165px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.date-cell{font-size:11px;color:var(--text3);white-space:nowrap}
+.ech-alerte{color:var(--warn-text);font-weight:600}
+.exp-date{font-size:11px;color:var(--green-text);font-weight:600;white-space:nowrap}
+.pagination{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--border);background:var(--bg2);font-size:12px;color:var(--text2)}
+.pagination button{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:4px 10px;font-size:12px;cursor:pointer;font-family:var(--font);color:var(--text)}
+.pagination button:hover:not(:disabled){background:var(--bg3)}
+.pagination button:disabled{opacity:.4;cursor:default}
+.pagination .page-info{flex:1;text-align:center}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:1000;padding:1rem}
+.modal{background:var(--bg);border-radius:var(--radius-lg);padding:1.5rem;width:620px;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.15)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem}
+.modal-header h2{font-size:16px;font-weight:600}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--text2);padding:0;line-height:1;font-family:var(--font)}
+.modal-close:hover{color:var(--text)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group label{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.4px}
+.form-group input,.form-group select,.form-group textarea{font-family:var(--font);font-size:13px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text);outline:none}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:#94a3b8;box-shadow:0 0 0 3px rgba(148,163,184,.15)}
+.form-group.full{grid-column:1/-1}
+.form-group textarea{resize:vertical;min-height:65px}
+.form-group.highlight{background:var(--green-bg);border:1px solid #86efac;border-radius:var(--radius);padding:10px;grid-column:1/-1}
+.form-group.highlight label{color:var(--green-text)}
+.form-group.highlight input{border-color:#86efac}
+.modal-actions{display:flex;gap:8px;margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border)}
+.btn-primary{background:var(--text);color:#fff;border:none;border-radius:var(--radius);padding:9px 20px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font)}
+.btn-primary:hover{opacity:.85}
+.btn-secondary{background:none;color:var(--text);border:1px solid var(--border2);border-radius:var(--radius);padding:9px 20px;font-size:13px;cursor:pointer;font-family:var(--font)}
+.btn-secondary:hover{background:var(--bg2)}
+.liv-list{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-top:1rem}
+.liv-list-hdr{padding:8px 12px;background:var(--bg2);font-size:12px;font-weight:600;color:var(--text2);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.liv-item{padding:10px 12px;border-bottom:1px solid var(--border);background:var(--bg)}
+.liv-item:last-child{border-bottom:none}
+.liv-item.done{background:var(--green-bg)}
+.liv-item-hdr{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.liv-num-badge{background:var(--bg3);color:var(--text2);font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px}
+.liv-status{font-size:11px;color:var(--text3)}
+.liv-status.done{color:var(--green-text);font-weight:600}
+.liv-del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;margin-left:auto;font-family:var(--font);padding:2px 6px}
+.liv-del:hover{color:var(--red-text)}
+.liv-fields{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}
+.liv-field label{font-size:10px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.3px;display:block;margin-bottom:3px}
+.liv-field input{font-family:var(--font);font-size:12px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text);outline:none;width:100%}
+.liv-field input:focus{border-color:#94a3b8}
+.liv-field.date-field input{border-color:#86efac;background:var(--green-bg)}
+.add-liv-btn{background:var(--purple-bg);border:1px solid #c4b5fd;border-radius:var(--radius);padding:5px 12px;font-size:12px;color:var(--purple-text);cursor:pointer;font-family:var(--font)}
+.add-liv-btn:hover{background:#ede9fe}
+.liv-note{font-size:11px;color:var(--text3);margin-top:6px;padding:0 2px}
+.stats-section{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem;margin-bottom:1rem}
+.stats-section h3{font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;margin-bottom:1rem}
+.bar-row{display:grid;grid-template-columns:140px 1fr 32px;align-items:center;gap:10px;font-size:12px;margin-bottom:8px}
+.bar-label{color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{background:var(--bg2);border-radius:99px;height:10px;overflow:hidden}
+.bar-fill{height:10px;border-radius:99px;background:var(--text)}
+.bar-count{color:var(--text2);text-align:right;font-weight:600}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem}
+.pop-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.pop-table th{text-align:left;padding:6px 8px;font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)}
+.pop-table td{padding:7px 8px;border-bottom:1px solid var(--border)}
+.pop-table tr:last-child td{border-bottom:none}
+.pop-table tbody tr:hover td{background:var(--bg2)}
+.saisie-container{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.5rem}
+.saisie-container h3{font-size:16px;font-weight:600;margin-bottom:1.25rem}
+.form-msg{margin-top:10px;font-size:13px;padding:8px 12px;border-radius:var(--radius)}
+.form-msg.success{background:var(--green-bg);color:var(--green-text)}
+.form-msg.error{background:var(--red-bg);color:var(--red-text)}
+.required{color:var(--red-text)}
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--text);color:#fff;padding:12px 20px;border-radius:var(--radius);font-size:13px;font-weight:500;z-index:2000;opacity:0;transform:translateY(8px);transition:all .2s;pointer-events:none;max-width:320px}
+.toast.show{opacity:1;transform:translateY(0)}
+.loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:500;gap:12px;font-size:14px;color:var(--text2)}
+.spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--text);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty-state{text-align:center;padding:3rem;color:var(--text3)}
+</style>
+</head>
+<body>
+
+<div id="loading-overlay" class="loading-overlay">
+  <div class="spinner"></div>
+  <span>Chargement des données...</span>
+</div>
+
+<div class="app">
+  <div class="app-header">
+    <div class="app-title">Suivi Dossiers Transport <span>Assistant commercial</span></div>
+    <div class="header-right">
+      <div class="sync-status" id="sync-status"><span class="sync-dot"></span><span id="sync-text">Connexion...</span></div>
+      <button class="btn-hdr" onclick="forceSave()">&#9729; Sauvegarder</button>
+      <button class="btn-hdr" onclick="forceLoad()">&#8635; Actualiser</button>
+      <button class="btn-hdr" onclick="exportCSV()">&#11015; Export CSV</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('tableau')">&#128197; Tableau de bord</button>
+    <button class="tab" onclick="showTab('saisie')">&#43; Nouveau dossier</button>
+    <button class="tab" onclick="showTab('stats')">&#128202; Statistiques</button>
+  </div>
+
+  <!-- TABLEAU -->
+  <div id="panel-tableau" class="panel active">
+    <div class="stats-grid">
+      <div class="stat-card clickable" onclick="showPopup('actifs')">
+        <div class="stat-label">Dossiers actifs</div>
+        <div class="stat-value" id="cnt-actifs">0</div>
+        <div class="stat-sub">Cliquer pour detail</div>
+      </div>
+      <div class="stat-card warn clickable" onclick="showPopup('alertes')">
+        <div class="stat-label">&#9888; Alertes echeance</div>
+        <div class="stat-value" id="cnt-alertes">0</div>
+        <div class="stat-sub">Dans les 3 jours ouvres</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Archives (expedies)</div>
+        <div class="stat-value" id="cnt-archives">0</div>
+        <div class="stat-sub">Etat Expedie</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total dossiers</div>
+        <div class="stat-value" id="cnt-total">0</div>
+        <div class="stat-sub">Dans la base</div>
+      </div>
+    </div>
+
+    <!-- BARRE DE FILTRES -->
+    <div class="filter-bar">
+      <input type="search" id="search" placeholder="Rechercher N° SLX, dossier, client..." oninput="applyFilters()">
+      <span class="filter-sep"></span>
+      <select id="f-etat" onchange="applyFilters()"><option value="">Tous les etats</option></select>
+      <select id="f-type" onchange="applyFilters()">
+        <option value="">Tous types</option>
+        <option>ASI</option><option>SAV</option><option>BFA</option><option>SS GARANTIE</option>
+      </select>
+      <select id="f-priorite" onchange="applyFilters()"><option value="">Toutes priorites</option></select>
+      <span class="filter-sep"></span>
+      <span class="filter-group-label">&#9989; Expedition :</span>
+      <input type="date" id="f-exp-from" title="Date expedition — du" onchange="applyFilters()" style="width:130px">
+      <span style="font-size:12px;color:var(--text3)">au</span>
+      <input type="date" id="f-exp-to" title="Date expedition — au" onchange="applyFilters()" style="width:130px">
+      <button onclick="clearExpFilter()" id="btn-clear-exp" style="display:none;font-family:var(--font);font-size:11px;padding:4px 8px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text2);cursor:pointer">&#10005; Effacer</button>
+      <span class="filter-sep"></span>
+      <label><input type="checkbox" id="f-archives" onchange="applyFilters()"> Archives</label>
+      <label><input type="checkbox" id="f-partielles" onchange="applyFilters()"> Partielles</label>
+      <span class="filter-count" id="filter-count"></span>
+    </div>
+
+    <div class="table-container">
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>Enregistre</th><th>N° SLX</th><th>Dossier / Client</th><th>Type</th>
+            <th>Echeance</th><th>Priorite</th><th>Etat</th>
+            <th>&#9989; Expedie le</th>
+            <th>Transporteur</th><th>Observations</th><th></th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <button id="btn-prev" onclick="changePage(-1)">&#8592; Prec</button>
+        <span class="page-info" id="page-info"></span>
+        <button id="btn-next" onclick="changePage(1)">Suiv &#8594;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAISIE -->
+  <div id="panel-saisie" class="panel">
+    <div class="saisie-container">
+      <h3>Nouveau dossier</h3>
+      <div class="form-grid">
+        <div class="form-group"><label>N° SLX <span class="required">*</span></label><input type="text" id="f-slx" placeholder="PAR26XXX12345"></div>
+        <div class="form-group"><label>Date enregistrement</label><input type="date" id="f-date"></div>
+        <div class="form-group full"><label>Dossier / Client <span class="required">*</span></label><input type="text" id="f-dossier" placeholder="411XXXX NOM CLIENT"></div>
+        <div class="form-group"><label>Type</label>
+          <select id="f-type-s"><option>ASI</option><option>SAV</option><option>BFA</option><option>SS GARANTIE</option></select>
+        </div>
+        <div class="form-group"><label>Periode</label>
+          <select id="f-periode"><option>MATIN</option><option>AP</option></select>
+        </div>
+        <div class="form-group"><label>Date demandee</label><input type="date" id="f-datedmd"></div>
+        <div class="form-group"><label>Echeance</label><input type="date" id="f-echeance"></div>
+        <div class="form-group"><label>Priorite</label>
+          <select id="f-prio-s">
+            <option>PICKING</option><option>GROS DOSSIERS</option><option>EN COURS DE VALIDATION</option>
+            <option>COMMANDE</option><option>ELEVE</option><option>REDRESSEUR</option>
+            <option>INTERV/MES</option><option>EN VALIDATION COMPTA</option><option>EN VALIDATION BE</option>
+            <option>AVOIR</option><option>DEROG</option><option>EN ATTENTE DE MODIF</option>
+            <option>Mise en service</option><option>PRET</option><option>Normale</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Etat</label>
+          <select id="f-etat-s">
+            <option>En preparation</option><option>En cours</option><option>En cours d appro</option>
+            <option>Acompte</option><option>Pret</option><option>Partielle</option>
+            <option>BLOQUEE</option><option>EN COURS DE VALIDATION</option>
+            <option>EN ATTENTE DE MODIF</option><option>Expedie</option><option>Terminee</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Transporteur</label>
+          <input type="text" id="f-transpo" list="transpo-list" placeholder="SCHENKER, GLS...">
+          <datalist id="transpo-list"></datalist>
+        </div>
+        <div class="form-group"><label>N° de suivi</label><input type="text" id="f-suivi"></div>
+        <div class="form-group full"><label>Observations</label><textarea id="f-obs" placeholder="Notes, remarques..."></textarea></div>
+      </div>
+      <div class="modal-actions" style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)">
+        <button class="btn-primary" onclick="saveDossier()">Enregistrer le dossier</button>
+        <button class="btn-secondary" onclick="resetForm()">Reinitialiser</button>
+      </div>
+      <div id="form-msg"></div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div id="panel-stats" class="panel">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1rem">
+      <div class="stat-card"><div class="stat-label">Total</div><div class="stat-value" id="st-total">0</div></div>
+      <div class="stat-card"><div class="stat-label">Taux expedition</div><div class="stat-value" id="st-taux">—</div></div>
+      <div class="stat-card"><div class="stat-label">Bloques</div><div class="stat-value" id="st-bloq">0</div></div>
+      <div class="stat-card"><div class="stat-label">Partielles en cours</div><div class="stat-value" id="st-part">0</div></div>
+    </div>
+    <div class="charts-grid">
+      <div class="stats-section"><h3>Par etat</h3><div id="chart-etat"></div></div>
+      <div class="stats-section"><h3>Par type</h3><div id="chart-type"></div></div>
+      <div class="stats-section"><h3>Par transporteur</h3><div id="chart-transpo"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITION -->
+<div id="modal-edit" class="modal-backdrop" style="display:none" onclick="closeModal('modal-edit',event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h2 id="modal-title">Modifier le dossier</h2>
+      <button class="modal-close" onclick="closeModal('modal-edit')">&#215;</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>N° SLX</label><input type="text" id="m-slx"></div>
+      <div class="form-group"><label>Date enregistrement</label><input type="date" id="m-date"></div>
+      <div class="form-group full"><label>Dossier / Client</label><input type="text" id="m-dossier"></div>
+      <div class="form-group"><label>Type</label>
+        <select id="m-type"><option></option><option>ASI</option><option>SAV</option><option>BFA</option><option>SS GARANTIE</option></select>
+      </div>
+      <div class="form-group"><label>Periode</label>
+        <select id="m-periode"><option></option><option>MATIN</option><option>AP</option></select>
+      </div>
+      <div class="form-group"><label>Date demandee</label><input type="date" id="m-datedmd"></div>
+      <div class="form-group"><label>Echeance</label><input type="date" id="m-echeance"></div>
+      <div class="form-group"><label>Priorite</label>
+        <select id="m-prio">
+          <option></option><option>PICKING</option><option>GROS DOSSIERS</option><option>EN COURS DE VALIDATION</option>
+          <option>COMMANDE</option><option>ELEVE</option><option>REDRESSEUR</option><option>INTERV/MES</option>
+          <option>EN VALIDATION COMPTA</option><option>EN VALIDATION BE</option><option>AVOIR</option>
+          <option>DEROG</option><option>EN ATTENTE DE MODIF</option><option>Mise en service</option>
+          <option>PRET</option><option>Normale</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Etat</label>
+        <select id="m-etat" onchange="onModalEtatChange(this.value)">
+          <option>En preparation</option><option>En cours</option><option>En cours d appro</option>
+          <option>Acompte</option><option>Pret</option><option>Partielle</option>
+          <option>BLOQUEE</option><option>EN COURS DE VALIDATION</option>
+          <option>EN ATTENTE DE MODIF</option><option>Expedie</option><option>Terminee</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Transporteur</label>
+        <input type="text" id="m-transpo" list="transpo-list2"><datalist id="transpo-list2"></datalist>
+      </div>
+      <div class="form-group"><label>N° de suivi</label><input type="text" id="m-suivi"></div>
+      <!-- Date expedition — Expedie pur -->
+      <div class="form-group highlight" id="m-expdate-group" style="display:none">
+        <label>&#9989; Date d'expedition</label>
+        <input type="date" id="m-expdate">
+        <span style="font-size:11px;color:var(--green-text)">Renseignez la date reelle d'expedition</span>
+      </div>
+      <div class="form-group full"><label>Observations</label><textarea id="m-obs"></textarea></div>
+    </div>
+
+    <!-- Livraisons partielles -->
+    <div id="m-liv-section" style="display:none">
+      <div class="liv-list">
+        <div class="liv-list-hdr">
+          <span>&#128666; Livraisons partielles</span>
+          <button class="add-liv-btn" onclick="addLivraison()">+ Nouvelle livraison</button>
+        </div>
+        <div id="m-liv-body"></div>
+      </div>
+      <p class="liv-note">Chaque livraison = une expedition partielle du dossier. Renseignez la date d'expedition quand la livraison part. Le dossier reste actif ET visible en archives. Quand toutes les livraisons ont une date → archivage automatique.</p>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-primary" onclick="saveModal()">Enregistrer</button>
+      <button class="btn-secondary" onclick="closeModal('modal-edit')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- POPUP -->
+<div id="popup" class="modal-backdrop" style="display:none" onclick="closeModal('popup',event)">
+  <div class="modal" onclick="event.stopPropagation()" style="width:580px">
+    <div class="modal-header">
+      <h2 id="popup-title">Detail</h2>
+      <button class="modal-close" onclick="closeModal('popup')">&#215;</button>
+    </div>
+    <div id="popup-content"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var API_URL='https://script.google.com/macros/s/AKfycbxi-miedZ7fXPsIRIBMxAedLh7k5B4jOg-6ukVcVcc2KNKjVXESAULhyCGf9lotlIFUjA/exec';
+var ETATS=["En preparation","En cours","En cours d appro","Acompte","Pret","Partielle","BLOQUEE","EN COURS DE VALIDATION","EN ATTENTE DE MODIF","Expedie","Terminee"];
+var PRIORITES=["PICKING","GROS DOSSIERS","EN COURS DE VALIDATION","COMMANDE","ELEVE","REDRESSEUR","INTERV/MES","EN VALIDATION COMPTA","EN VALIDATION BE","AVOIR","DEROG","EN ATTENTE DE MODIF","Mise en service","PRET","Normale"];
+var DEFAULT_TRANSPOS=["SCHENKER","GLS","CIBLEX","COTATION","GEODIS","FEDEX","DHL","TNT","CHRONOPOST","ENLEV CLIENT","ENLEV TECH"];
+
+var db={dossiers:[],transporteurs:DEFAULT_TRANSPOS.slice()};
+var filteredIds=[];var currentPage=1;var PAGE_SIZE=50;
+var editId=null;var saveTimer=null;var pendingSave=false;
+var modalLivraisons=[];
+
+function today(){return new Date().toISOString().split('T')[0];}
+
+// ── RÈGLES MÉTIER ─────────────────────────────────────────────
+// ACTIF  = tout sauf Expedie pur (sans partielle) et Terminee
+// ARCHIVE = Expedie pur  OU  Partielle (toujours, qu'il y ait des livraisons ou non)
+// => Partielle apparait dans ACTIFS ET ARCHIVES
+
+function isActif(d){
+  if(d.etat==='Expedie' && !d.partielle) return false;
+  if(d.etat==='Terminee') return false;
+  return true;
+}
+function isArchive(d){
+  if(d.etat==='Expedie') return true;   // Expedie pur
+  if(d.etat==='Terminee') return true;
+  if(d.partielle) return true;           // Partielle = toujours dans archives
+  return false;
+}
+
+function isWorkday(d){var day=d.getDay();return day!==0&&day!==6;}
+function workdaysBetween(from,to){
+  var c=0,cur=new Date(from);cur.setDate(cur.getDate()+1);
+  while(cur<=to){if(isWorkday(cur))c++;cur.setDate(cur.getDate()+1);}
+  return c;
+}
+function isAlerte(d){
+  if(!d.echeance||d.etat==='Expedie'||d.etat==='Terminee')return false;
+  var t=new Date();t.setHours(0,0,0,0);
+  var j=workdaysBetween(t,new Date(d.echeance));
+  return j<=3&&j>=0;
+}
+
+// Renvoie la date d'expedition la plus ancienne du dossier (pour filtre et affichage)
+function getFirstExpDate(d){
+  if(d.etat==='Expedie'&&d.dateExp) return d.dateExp;
+  if(d.partielle&&d.livraisons){
+    var dates=d.livraisons.map(function(l){return l.dateExp;}).filter(Boolean).sort();
+    return dates[0]||'';
+  }
+  return '';
+}
+
+// Le dossier a-t-il une expedition dans la plage [from, to] ?
+function matchesExpFilter(d, from, to){
+  var dates=[];
+  if(d.etat==='Expedie'&&d.dateExp) dates.push(d.dateExp);
+  if(d.partielle&&d.livraisons) d.livraisons.forEach(function(l){if(l.dateExp)dates.push(l.dateExp);});
+  if(!dates.length) return false;
+  return dates.some(function(dt){
+    if(from&&dt<from) return false;
+    if(to&&dt>to) return false;
+    return true;
+  });
+}
+
+// ── SYNC ─────────────────────────────────────────────────────
+function setSyncStatus(state,msg){
+  var el=document.getElementById('sync-status');
+  el.className='sync-status '+state;
+  document.getElementById('sync-text').textContent=msg;
+}
+function loadFromSheet(){
+  setSyncStatus('','Chargement...');
+  return fetch(API_URL+'?action=read')
+    .then(function(r){return r.json();})
+    .then(function(data){
+      if(data.error)throw new Error(data.error);
+      if(data.dossiers&&data.dossiers.length){
+        db.dossiers=data.dossiers.map(function(d,i){
+          d.id=parseInt(d.id)||i+1;
+          d.archive=d.archive===true||d.archive==='Oui';
+          d.partielle=d.partielle===true||d.partielle==='Oui';
+          if(typeof d.livraisons==='string'){try{d.livraisons=JSON.parse(d.livraisons);}catch(e){d.livraisons=[];}}
+          if(!Array.isArray(d.livraisons))d.livraisons=[];
+          return d;
+        });
+        var ts=new Set(DEFAULT_TRANSPOS);
+        db.dossiers.forEach(function(d){if(d.transporteur&&d.transporteur.length<30)ts.add(d.transporteur);});
+        db.transporteurs=Array.from(ts);
+        refreshTranspoLists();
+      }
+      setSyncStatus('ok','Synchronise — '+new Date().toLocaleTimeString('fr-FR'));
+      document.getElementById('loading-overlay').style.display='none';
+      applyFilters();
+    })
+    .catch(function(){
+      setSyncStatus('error','Mode hors ligne');
+      document.getElementById('loading-overlay').style.display='none';
+      var local=localStorage.getItem('tdb_v3');
+      if(local){try{db=JSON.parse(local);refreshTranspoLists();applyFilters();}catch(e){}}
+      showToast('Hors ligne — donnees locales chargees');
+    });
+}
+function saveToSheet(){
+  if(!db.dossiers.length)return Promise.resolve();
+  setSyncStatus('saving','Sauvegarde...');
+  localStorage.setItem('tdb_v3',JSON.stringify(db));
+  return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain'},
+    body:JSON.stringify({action:'write',dossiers:db.dossiers})})
+    .then(function(r){return r.json();})
+    .then(function(data){
+      if(data.error)throw new Error(data.error);
+      pendingSave=false;
+      setSyncStatus('ok','Sauvegarde — '+new Date().toLocaleTimeString('fr-FR'));
+    })
+    .catch(function(err){setSyncStatus('error','Erreur: '+err.message);});
+}
+function scheduleSave(){
+  pendingSave=true;localStorage.setItem('tdb_v3',JSON.stringify(db));
+  clearTimeout(saveTimer);saveTimer=setTimeout(saveToSheet,1500);
+}
+function forceSave(){return saveToSheet();}
+function forceLoad(){document.getElementById('loading-overlay').style.display='flex';loadFromSheet();}
+
+// ── FILTRES ───────────────────────────────────────────────────
+function applyFilters(){
+  var q=(document.getElementById('search').value||'').toLowerCase();
+  var fe=document.getElementById('f-etat').value;
+  var ft=document.getElementById('f-type').value;
+  var fp=document.getElementById('f-priorite').value;
+  var fa=document.getElementById('f-archives').checked;
+  var fpa=document.getElementById('f-partielles').checked;
+  var expFrom=document.getElementById('f-exp-from').value;
+  var expTo=document.getElementById('f-exp-to').value;
+  var hasExpFilter=expFrom||expTo;
+  // Afficher/masquer bouton effacer
+  document.getElementById('btn-clear-exp').style.display=hasExpFilter?'':'none';
+
+  filteredIds=db.dossiers.filter(function(d){
+    // Vue partielles seulement
+    if(fpa&&!d.partielle) return false;
+    // Vue archives : Expedie pur ET partielles
+    if(fa&&!fpa){
+      if(!isArchive(d)) return false;
+    } else if(!fa&&!fpa){
+      // Vue normale : actifs uniquement
+      if(!isActif(d)) return false;
+    }
+    if(fe&&d.etat!==fe) return false;
+    if(ft&&d.type!==ft) return false;
+    if(fp&&d.priorite!==fp) return false;
+    if(q&&!(d.slx+' '+d.dossier+' '+(d.transporteur||'')).toLowerCase().includes(q)) return false;
+    // Filtre date expedition
+    if(hasExpFilter&&!matchesExpFilter(d,expFrom,expTo)) return false;
+    return true;
+  }).map(function(d){return d.id;});
+
+  currentPage=1;renderTable();updateTopStats();
+}
+
+function clearExpFilter(){
+  document.getElementById('f-exp-from').value='';
+  document.getElementById('f-exp-to').value='';
+  applyFilters();
+}
+
+// ── TABLEAU ───────────────────────────────────────────────────
+function renderTable(){
+  var start=(currentPage-1)*PAGE_SIZE;
+  var pageIds=filteredIds.slice(start,start+PAGE_SIZE);
+  var tbody=document.getElementById('tbody');
+  var fa=document.getElementById('f-archives').checked;
+
+  if(!db.dossiers.length){
+    tbody.innerHTML='<tr><td colspan="11"><div class="empty-state"><div style="font-size:36px;margin-bottom:12px">&#128193;</div><div style="font-size:15px;font-weight:600;margin-bottom:6px">Aucun dossier</div><div style="font-size:13px">Commencez par ajouter un dossier</div></div></td></tr>';
+    setPagination(0,0);return;
+  }
+  if(!pageIds.length){
+    tbody.innerHTML='<tr><td colspan="11" style="text-align:center;padding:2.5rem;color:var(--text3)">Aucun dossier pour ces filtres</td></tr>';
+    setPagination(0,0);return;
+  }
+
+  var idMap={};db.dossiers.forEach(function(d){idMap[d.id]=d;});
+  var rows='';
+
+  pageIds.forEach(function(id){
+    var d=idMap[id];if(!d)return;
+    var alerte=isAlerte(d);
+    var cls=d.partielle?'row-partielle':(d.etat==='Expedie'?'row-expedie':(alerte?'row-alerte':''));
+
+    // Echeance
+    var echDisp=d.echeance?fmtDate(d.echeance):'—';
+    if(alerte){
+      var t=new Date();t.setHours(0,0,0,0);
+      var j=workdaysBetween(t,new Date(d.echeance));
+      echDisp='<span class="ech-alerte">&#9888; '+fmtDate(d.echeance)+' ('+j+'j)</span>';
+    }
+
+    // Badge etat
+    var etatBadge;
+    if(d.partielle){
+      var livDone=(d.livraisons||[]).filter(function(l){return l.dateExp;}).length;
+      var livTotal=(d.livraisons||[]).length;
+      etatBadge='<span class="badge b-purple">Partielle '+livDone+'/'+livTotal+'</span>';
+    } else {
+      etatBadge=badgeEtat(d.etat);
+    }
+
+    // Colonne expedition
+    var expDisp='<span style="color:var(--text3);font-size:11px">—</span>';
+    var firstExp=getFirstExpDate(d);
+    if(firstExp) expDisp='<span class="exp-date">&#9989; '+fmtDate(firstExp)+'</span>';
+    if(d.partielle&&d.livraisons&&d.livraisons.length>1){
+      var allDates=(d.livraisons||[]).filter(function(l){return l.dateExp;}).map(function(l){return fmtDate(l.dateExp);});
+      if(allDates.length>1) expDisp='<span class="exp-date" title="'+allDates.join(', ')+'">&#9989; '+allDates.length+' livraisons</span>';
+      else if(allDates.length===1) expDisp='<span class="exp-date">&#9989; '+allDates[0]+'</span>';
+    }
+
+    rows+='<tr class="'+cls+'">'
+      +'<td class="date-cell">'+fmtDate(d.date)+'</td>'
+      +'<td class="slx-cell">'+esc(d.slx||'—')+'</td>'
+      +'<td><div class="dossier-cell" title="'+esc(d.dossier)+'">'+esc(d.dossier||'—')+'</div></td>'
+      +'<td><span class="badge b-gray" style="font-size:10px">'+esc(d.type||'—')+'</span></td>'
+      +'<td>'+echDisp+'</td>'
+      +'<td><select class="isel" onchange="quickUpdate('+d.id+',\'priorite\',this.value)">'+PRIORITES.map(function(p){return'<option'+(d.priorite===p?' selected':'')+'>'+p+'</option>';}).join('')+'</select></td>'
+      +'<td><select class="isel" onchange="quickUpdateEtat('+d.id+',this.value)">'+ETATS.map(function(e){return'<option'+(d.etat===e?' selected':'')+'>'+e+'</option>';}).join('')+'</select></td>'
+      +'<td>'+expDisp+'</td>'
+      +'<td><input class="iinput" value="'+esc(d.transporteur||'')+'" list="transpo-list" placeholder="—" onchange="quickUpdate('+d.id+',\'transporteur\',this.value)"></td>'
+      +'<td><input class="iinput" style="width:118px" value="'+esc(d.obs||'')+'" placeholder="—" onchange="quickUpdate('+d.id+',\'obs\',this.value)"></td>'
+      +'<td style="white-space:nowrap">'
+        +(d.partielle?'<button class="liv-btn" onclick="openModal('+d.id+')" style="margin-right:4px">&#128666;</button>':'')
+        +'<button class="edit-btn" onclick="openModal('+d.id+')">Editer</button>'
+      +'</td>'
+      +'</tr>';
+
+    // Sous-lignes livraisons (vue archives ou partielles)
+    if((fa||document.getElementById('f-partielles').checked)&&d.partielle&&d.livraisons&&d.livraisons.length){
+      (d.livraisons).forEach(function(l,li){
+        rows+='<tr class="row-livraison">'
+          +'<td>&#8627; Livraison '+(li+1)+'</td>'
+          +'<td></td>'
+          +'<td><span style="color:var(--text3)">'+esc(d.dossier||'')+'</span></td>'
+          +'<td></td><td></td><td></td>'
+          +'<td>'+(l.dateExp?'<span class="badge b-green">Expedie</span>':'<span class="badge b-gray">En attente</span>')+'</td>'
+          +'<td>'+(l.dateExp?'<span class="exp-date">&#9989; '+fmtDate(l.dateExp)+'</span>':'<span style="color:var(--text3);font-size:11px">—</span>')+'</td>'
+          +'<td>'+esc(l.transporteur||'—')+'</td>'
+          +'<td>'+esc(l.obs||'')+'</td>'
+          +'<td></td>'
+          +'</tr>';
+      });
+    }
+  });
+
+  tbody.innerHTML=rows;
+  setPagination(filteredIds.length,Math.ceil(filteredIds.length/PAGE_SIZE));
+  document.getElementById('filter-count').textContent=filteredIds.length+' resultat'+(filteredIds.length>1?'s':'');
+}
+
+function setPagination(total,pages){
+  document.getElementById('page-info').textContent=total?'Page '+currentPage+' / '+Math.max(1,pages)+' ('+total+' dossiers)':'';
+  document.getElementById('btn-prev').disabled=currentPage<=1;
+  document.getElementById('btn-next').disabled=currentPage>=pages||!total;
+}
+function changePage(dir){
+  var pages=Math.ceil(filteredIds.length/PAGE_SIZE);
+  currentPage=Math.max(1,Math.min(pages,currentPage+dir));
+  renderTable();window.scrollTo(0,0);
+}
+
+// ── MISE À JOUR INLINE ────────────────────────────────────────
+function quickUpdate(id,field,val){
+  var d=db.dossiers.find(function(x){return x.id===id;});
+  if(!d)return;
+  d[field]=val;
+  if(field==='transporteur'&&val&&db.transporteurs.indexOf(val)<0){db.transporteurs.push(val);refreshTranspoLists();}
+  scheduleSave();updateTopStats();
+}
+
+function quickUpdateEtat(id,val){
+  var d=db.dossiers.find(function(x){return x.id===id;});
+  if(!d)return;
+  if(val==='Expedie'&&!d.partielle){
+    // Ouvrir la modale directement sur l'onglet expedition
+    openModal(id,true);
+    return;
+  }
+  if(val==='Partielle'){
+    d.etat='Partielle';d.partielle=true;d.archive=false;
+    if(!d.livraisons)d.livraisons=[];
+    scheduleSave();applyFilters();
+    showToast('Dossier passe en Partielle — ajoutez les livraisons via Editer');
+    return;
+  }
+  d.etat=val;
+  d.archive=val==='Terminee';
+  d.partielle=false;
+  scheduleSave();
+  if(val==='Terminee')applyFilters();
+  else updateTopStats();
+}
+
+// ── MODAL ─────────────────────────────────────────────────────
+function openModal(id, focusExp){
+  var d=db.dossiers.find(function(x){return x.id===id;});
+  if(!d)return;
+  editId=id;
+  document.getElementById('modal-title').textContent='Modifier — '+(d.slx||d.dossier||'Dossier');
+  document.getElementById('m-slx').value=d.slx||'';
+  document.getElementById('m-date').value=d.date||'';
+  document.getElementById('m-dossier').value=d.dossier||'';
+  setSelect('m-type',d.type||'');
+  setSelect('m-periode',d.periode||'');
+  document.getElementById('m-datedmd').value=d.dateDemandee||'';
+  document.getElementById('m-echeance').value=d.echeance||'';
+  setSelect('m-prio',d.priorite||'');
+  setSelect('m-etat',d.etat||'');
+  document.getElementById('m-transpo').value=d.transporteur||'';
+  document.getElementById('m-suivi').value=d.suivi||'';
+  document.getElementById('m-obs').value=d.obs||'';
+  onModalEtatChange(d.etat, d.dateExp);
+  modalLivraisons=JSON.parse(JSON.stringify(d.livraisons||[]));
+  renderModalLivraisons();
+  document.getElementById('modal-edit').style.display='flex';
+  if(focusExp){
+    setSelect('m-etat','Expedie');
+    onModalEtatChange('Expedie','');
+    setTimeout(function(){document.getElementById('m-expdate').focus();},200);
+  }
+}
+
+function onModalEtatChange(val, prefillDate){
+  var eg=document.getElementById('m-expdate-group');
+  var ls=document.getElementById('m-liv-section');
+  eg.style.display=(val==='Expedie')?'':'none';
+  if(val==='Expedie') document.getElementById('m-expdate').value=prefillDate||today();
+  ls.style.display=(val==='Partielle')?'':'none';
+  if(val==='Partielle') renderModalLivraisons();
+}
+
+function renderModalLivraisons(){
+  var body=document.getElementById('m-liv-body');
+  if(!modalLivraisons.length){
+    body.innerHTML='<div style="padding:14px;text-align:center;color:var(--text3);font-size:13px">Aucune livraison — cliquez sur "+ Nouvelle livraison"</div>';
+    return;
+  }
+  body.innerHTML=modalLivraisons.map(function(l,i){
+    var done=!!l.dateExp;
+    return'<div class="liv-item'+(done?' done':'')+'">'
+      +'<div class="liv-item-hdr">'
+        +'<span class="liv-num-badge">Livraison '+(i+1)+'</span>'
+        +'<span class="liv-status'+(done?' done':'')+'">'+( done?'&#9989; Expediee le '+fmtDate(l.dateExp):'En attente d\'expedition')+'</span>'
+        +'<button class="liv-del" onclick="removeLiv('+i+')" title="Supprimer">&#10005;</button>'
+      +'</div>'
+      +'<div class="liv-fields">'
+        +'<div class="liv-field"><label>Transporteur</label>'
+          +'<input type="text" list="transpo-list" value="'+esc(l.transporteur||'')+'" placeholder="SCHENKER..." onchange="updateLiv('+i+',\'transporteur\',this.value)"></div>'
+        +'<div class="liv-field"><label>N° suivi</label>'
+          +'<input type="text" value="'+esc(l.suivi||'')+'" onchange="updateLiv('+i+',\'suivi\',this.value)"></div>'
+        +'<div class="liv-field date-field"><label>&#9989; Date expedition</label>'
+          +'<input type="date" value="'+esc(l.dateExp||'')+'" onchange="updateLiv('+i+',\'dateExp\',this.value)"></div>'
+        +'<div class="liv-field"><label>Observations</label>'
+          +'<input type="text" value="'+esc(l.obs||'')+'" placeholder="Notes..." onchange="updateLiv('+i+',\'obs\',this.value)"></div>'
+      +'</div>'
+    +'</div>';
+  }).join('');
+}
+
+function addLivraison(){
+  modalLivraisons.push({id:Date.now(),transporteur:'',suivi:'',dateExp:'',obs:''});
+  renderModalLivraisons();
+}
+function updateLiv(i,field,val){if(modalLivraisons[i])modalLivraisons[i][field]=val;}
+function removeLiv(i){modalLivraisons.splice(i,1);renderModalLivraisons();}
+
+function saveModal(){
+  var d=db.dossiers.find(function(x){return x.id===editId;});
+  if(!d)return;
+  var transpo=document.getElementById('m-transpo').value.trim();
+  if(transpo&&db.transporteurs.indexOf(transpo)<0){db.transporteurs.push(transpo);refreshTranspoLists();}
+  var etat=document.getElementById('m-etat').value;
+  d.slx=document.getElementById('m-slx').value.trim();
+  d.dossier=document.getElementById('m-dossier').value.trim();
+  d.type=document.getElementById('m-type').value;
+  d.periode=document.getElementById('m-periode').value;
+  d.dateDemandee=document.getElementById('m-datedmd').value;
+  d.echeance=document.getElementById('m-echeance').value;
+  d.priorite=document.getElementById('m-prio').value;
+  d.etat=etat;
+  d.transporteur=transpo;
+  d.suivi=document.getElementById('m-suivi').value.trim();
+  d.obs=document.getElementById('m-obs').value.trim();
+  d.date=document.getElementById('m-date').value;
+
+  if(etat==='Expedie'){
+    d.dateExp=document.getElementById('m-expdate').value||today();
+    d.archive=true;d.partielle=false;d.livraisons=[];
+  } else if(etat==='Partielle'){
+    d.partielle=true;d.archive=false;d.livraisons=modalLivraisons;
+    // Auto-archivage si toutes livraisons expediees
+    if(d.livraisons.length>0&&d.livraisons.every(function(l){return!!l.dateExp;})){
+      d.etat='Expedie';
+      var lastDate=d.livraisons.map(function(l){return l.dateExp;}).sort().pop();
+      d.dateExp=lastDate;
+      d.archive=true;d.partielle=false;
+      showToast('Toutes les livraisons sont expediees — dossier archive');
+    }
+  } else {
+    d.archive=etat==='Terminee';d.partielle=false;d.livraisons=[];d.dateExp='';
+  }
+
+  closeModal('modal-edit');scheduleSave();applyFilters();
+  showToast('Dossier mis a jour');
+}
+
+// ── SAISIE ────────────────────────────────────────────────────
+function saveDossier(){
+  var slx=document.getElementById('f-slx').value.trim();
+  var dos=document.getElementById('f-dossier').value.trim();
+  var msg=document.getElementById('form-msg');
+  if(!slx||!dos){msg.className='form-msg error';msg.textContent='N° SLX et Dossier sont obligatoires.';return;}
+  var etat=document.getElementById('f-etat-s').value;
+  var transpo=document.getElementById('f-transpo').value.trim();
+  if(transpo&&db.transporteurs.indexOf(transpo)<0){db.transporteurs.push(transpo);refreshTranspoLists();}
+  var newId=db.dossiers.length?Math.max.apply(null,db.dossiers.map(function(x){return x.id;}))+1:1;
+  db.dossiers.unshift({
+    id:newId,slx:slx,dossier:dos,
+    type:document.getElementById('f-type-s').value,
+    periode:document.getElementById('f-periode').value,etat:etat,
+    priorite:document.getElementById('f-prio-s').value,
+    echeance:document.getElementById('f-echeance').value,
+    dateDemandee:document.getElementById('f-datedmd').value,
+    date:document.getElementById('f-date').value||today(),
+    transporteur:transpo,suivi:document.getElementById('f-suivi').value.trim(),
+    obs:document.getElementById('f-obs').value.trim(),
+    archive:etat==='Expedie'||etat==='Terminee',
+    partielle:etat==='Partielle',
+    livraisons:[],dateExp:etat==='Expedie'?today():'',depart:'',
+  });
+  scheduleSave();
+  msg.className='form-msg success';msg.textContent='Dossier enregistre.';
+  setTimeout(function(){resetForm();showTab('tableau');},900);
+}
+function resetForm(){
+  ['f-slx','f-dossier','f-echeance','f-date','f-datedmd','f-suivi','f-obs','f-transpo'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
+  var msg=document.getElementById('form-msg');if(msg){msg.className='';msg.textContent='';}
+}
+
+// ── STATS ─────────────────────────────────────────────────────
+function updateTopStats(){
+  document.getElementById('cnt-actifs').textContent=db.dossiers.filter(isActif).length;
+  document.getElementById('cnt-alertes').textContent=db.dossiers.filter(isAlerte).length;
+  document.getElementById('cnt-archives').textContent=db.dossiers.filter(function(d){return d.etat==='Expedie'&&!d.partielle;}).length;
+  document.getElementById('cnt-total').textContent=db.dossiers.length;
+}
+function renderStats(){
+  var total=db.dossiers.length;
+  var exp=db.dossiers.filter(function(d){return d.etat==='Expedie'||d.etat==='Terminee';}).length;
+  document.getElementById('st-total').textContent=total;
+  document.getElementById('st-taux').textContent=total?Math.round(exp/total*100)+'%':'—';
+  document.getElementById('st-bloq').textContent=db.dossiers.filter(function(d){return d.etat==='BLOQUEE'||d.etat==='EN ATTENTE DE MODIF';}).length;
+  document.getElementById('st-part').textContent=db.dossiers.filter(function(d){return d.partielle;}).length;
+  var byEtat={},byType={},byTranspo={};
+  db.dossiers.forEach(function(d){
+    byEtat[d.etat]=(byEtat[d.etat]||0)+1;
+    if(d.type)byType[d.type]=(byType[d.type]||0)+1;
+    if(d.transporteur&&d.transporteur.length<25)byTranspo[d.transporteur]=(byTranspo[d.transporteur]||0)+1;
+  });
+  renderBarChart('chart-etat',byEtat);renderBarChart('chart-type',byType);renderBarChart('chart-transpo',byTranspo);
+}
+function renderBarChart(id,data){
+  var entries=Object.entries(data).sort(function(a,b){return b[1]-a[1];}).slice(0,8);
+  var max=entries.length?entries[0][1]:1;
+  document.getElementById(id).innerHTML=entries.length?entries.map(function(kv){
+    return'<div class="bar-row"><span class="bar-label" title="'+esc(kv[0])+'">'+esc(kv[0])+'</span><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(kv[1]/max*100)+'%"></div></div><span class="bar-count">'+kv[1]+'</span></div>';
+  }).join(''):'<span style="color:var(--text3);font-size:12px">Aucune donnee</span>';
+}
+
+// ── POPUPS ────────────────────────────────────────────────────
+function showPopup(type){
+  var title,content;
+  if(type==='actifs'){
+    var list=db.dossiers.filter(isActif);
+    title='Dossiers actifs ('+list.length+')';
+    content=list.length?'<table class="pop-table"><thead><tr><th>N° SLX</th><th>Dossier</th><th>Etat</th><th>Transporteur</th></tr></thead><tbody>'+list.map(function(d){
+      var eb=d.partielle?('<span class="badge b-purple">Partielle '+(d.livraisons||[]).filter(function(l){return l.dateExp;}).length+'/'+(d.livraisons||[]).length+'</span>'):badgeEtat(d.etat);
+      return'<tr><td class="slx-cell">'+esc(d.slx||'—')+'</td><td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(d.dossier||'—')+'</td><td>'+eb+'</td><td>'+esc(d.transporteur||'—')+'</td></tr>';
+    }).join('')+'</tbody></table>':'<p style="color:var(--text3);text-align:center;padding:1rem">Aucun dossier actif</p>';
+  } else {
+    var t=new Date();t.setHours(0,0,0,0);
+    var list=db.dossiers.filter(isAlerte);
+    title='Alertes echeance ('+list.length+')';
+    content=list.length?'<table class="pop-table"><thead><tr><th>N° SLX</th><th>Dossier</th><th>Echeance</th><th>Jours ouvres</th></tr></thead><tbody>'+list.map(function(d){
+      var j=workdaysBetween(t,new Date(d.echeance));
+      return'<tr><td class="slx-cell">'+esc(d.slx||'—')+'</td><td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(d.dossier||'—')+'</td><td>'+fmtDate(d.echeance)+'</td><td style="color:var(--warn-text);font-weight:700">'+j+' j.</td></tr>';
+    }).join('')+'</tbody></table>':'<p style="color:var(--text3);text-align:center;padding:1rem">Aucune alerte</p>';
+  }
+  document.getElementById('popup-title').textContent=title;
+  document.getElementById('popup-content').innerHTML=content;
+  document.getElementById('popup').style.display='flex';
+}
+
+// ── EXPORT ────────────────────────────────────────────────────
+function exportCSV(){
+  if(!db.dossiers.length){showToast('Aucun dossier');return;}
+  var h=['ID','N SLX','Dossier','Type','Etat','Priorite','Echeance','Date','Date Demandee','Periode','Transporteur','Suivi','Obs','Date Expedition','Nb Livraisons'];
+  var rows=[h];
+  db.dossiers.forEach(function(d){
+    rows.push([d.id,d.slx||'',d.dossier||'',d.type||'',d.etat||'',d.priorite||'',d.echeance||'',d.date||'',d.dateDemandee||'',d.periode||'',d.transporteur||'',d.suivi||'',d.obs||'',d.dateExp||getFirstExpDate(d),(d.livraisons||[]).length]);
+  });
+  var csv='\uFEFF'+rows.map(function(r){return r.map(function(c){var s=String(c).replace(/"/g,'""');return s.indexOf(';')>-1||s.indexOf('"')>-1?'"'+s+'"':s;}).join(';');}).join('\r\n');
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='transport_'+new Date().toISOString().split('T')[0].replace(/-/g,'')+'.csv';
+  document.body.appendChild(a);a.click();setTimeout(function(){document.body.removeChild(a);},200);
+  showToast('Export CSV telecharge');
+}
+
+// ── UTILITAIRES ───────────────────────────────────────────────
+function badgeEtat(e){
+  var map={"Expedie":"b-green","Terminee":"b-green","En preparation":"b-gray","En cours":"b-blue","En cours d appro":"b-blue","Pret":"b-blue","Partielle":"b-purple","BLOQUEE":"b-red","Acompte":"b-orange","EN ATTENTE DE MODIF":"b-red","EN COURS DE VALIDATION":"b-warn"};
+  return'<span class="badge '+(map[e]||'b-gray')+'">'+e+'</span>';
+}
+function fmtDate(s){if(!s)return'—';try{return new Date(s).toLocaleDateString('fr-FR');}catch(x){return s;}}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function showToast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2500);}
+function closeModal(id,e){if(e&&e.target!==document.getElementById(id))return;document.getElementById(id).style.display='none';if(id==='modal-edit')editId=null;}
+function setSelect(id,val){var sel=document.getElementById(id);for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===val||sel.options[i].text===val){sel.selectedIndex=i;return;}}}
+function showTab(name){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+  var tabs=['tableau','saisie','stats'];
+  document.querySelectorAll('.tab')[tabs.indexOf(name)].classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+  if(name==='tableau')applyFilters();if(name==='stats')renderStats();
+}
+function refreshTranspoLists(){
+  ['transpo-list','transpo-list2'].forEach(function(dlid){
+    var dl=document.getElementById(dlid);if(!dl)return;
+    dl.innerHTML='';db.transporteurs.forEach(function(t){var o=document.createElement('option');o.value=t;dl.appendChild(o);});
+  });
+}
+function initFilters(){
+  var se=document.getElementById('f-etat');
+  ETATS.forEach(function(e){var o=document.createElement('option');o.value=e;o.textContent=e;se.appendChild(o);});
+  var sp=document.getElementById('f-priorite');
+  PRIORITES.forEach(function(p){var o=document.createElement('option');o.value=p;o.textContent=p;sp.appendChild(o);});
+  refreshTranspoLists();
+}
+window.addEventListener('beforeunload',function(){if(pendingSave)saveToSheet();});
+initFilters();
+loadFromSheet();
+</script>
+</body>
+</html>
